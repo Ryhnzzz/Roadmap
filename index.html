@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mastermind Roadmap — Visual Interactive</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#7c3aed}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial;background:linear-gradient(180deg,#071027 0%, #071827 60%);color:#e6eef6}
+    .container{max-width:1100px;margin:28px auto;padding:24px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:22px}
+    p.lead{margin:6px 0 20px;color:var(--muted)}
+    .tree{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);padding:16px;border-radius:12px}
+    .level{margin-left:12px;margin-top:12px}
+    .node{padding:8px 12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px}
+    .node:hover{background:rgba(255,255,255,0.02)}
+    .badge{background:linear-gradient(90deg,var(--accent),#3b82f6);padding:6px 10px;border-radius:999px;font-size:12px}
+    .children{margin-left:18px;display:none}
+    .node.open + .children{display:block}
+    .resource{background:rgba(255,255,255,0.01);padding:10px;border-radius:8px;margin:8px 0}
+    .resource h4{margin:0 0 6px;font-size:15px}
+    ul.books{margin:6px 0 8px 18px;color:var(--muted)}
+    .yt{font-size:13px;color:#fff;margin-left:18px}
+    .controls{display:flex;gap:8px;margin-bottom:14px}
+    button.btn{background:#0b1220;border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:8px;color:#dbeafe;cursor:pointer}
+    .note{font-size:13px;color:var(--muted);margin-top:10px}
+    details.summary{cursor:pointer}
+    .search{margin-left:auto;display:flex;gap:8px}
+    input[type=search]{background:transparent;border:1px solid rgba(255,255,255,0.04);color:#e6eef6;padding:8px;border-radius:8px;min-width:220px}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px}
+    a.source{color:#9ad1ff;text-decoration:none}
+    @media(max-width:800px){.container{padding:14px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">MASTERMINd</div>
+      <div>
+        <h1>Mastermind Roadmap — Visual Interactive</h1>
+        <p class="lead">Roadmap terstruktur (Level 1 → Level 5). Klik setiap node untuk buka resource (buku/artikel & keyword YouTube).</p>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Cari materi / keyword..." />
+        <button class="btn" onclick="search()">Cari</button>
+        <button class="btn" onclick="resetSearch()">Reset</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="btn" onclick="expandAll()">Expand semua</button>
+      <button class="btn" onclick="collapseAll()">Collapse semua</button>
+      <div style="margin-left:8px;color:var(--muted);align-self:center">Tip: klik node untuk menampilkan resource</div>
+    </div>
+
+    <div class="tree" id="tree"></div>
+
+    <div class="footer">Dibuat untuk roadmap "Mastermind" — gabungan Critical Thinking, Socratic, Persuasion, Manipulation, Seduction. Setiap materi menyertakan minimal 3 buku/artikel & 2 keyword YouTube untuk belajar cepat.</div>
+  </div>
+
+  <script>
+    // Roadmap data structure. Each level -> theme -> materials -> resources
+    const roadmap = [
+      {
+        level:"Level 1 — Foundations",
+        themes:[
+          {theme:"Critical Thinking & Logical Reasoning (Dasar)", materials:[
+            {title:"Apa itu Critical Thinking",
+             books:["Critical Thinking: A Beginner's Guide — Sharon M. Kaye","The Miniature Guide to Critical Thinking Concepts & Tools — Richard Paul & Linda Elder","Asking the Right Questions: A Guide to Critical Thinking — M. Neil Browne & Stuart M. Keeley"],
+             yt:["What is critical thinking explained","Critical thinking basics for beginners"]},
+            {title:"Deductive vs Inductive Reasoning",
+             books:["Introduction to Logic — Irving M. Copi","Thinking: The New Science of Decision-Making — (various primers)","How to Read Numbers — Avinash Kaushik (article)"] ,
+             yt:["Deductive vs inductive reasoning examples","Inductive reasoning explained"]},
+            {title:"Common Logical Fallacies",
+             books:["Logically Fallacious — Bo Bennett","The Art of Thinking Clearly — Rolf Dobelli","The Fallacy Detective — Nathaniel Bluedorn & Hans Bluedorn"],
+             yt:["Top logical fallacies explained","Common fallacies and how to spot them"]}
+          ]},
+          {theme:"Socratic Questioning & Dialogue (Dasar)", materials:[
+            {title:"Siapa Socrates & Elenchus",
+             books:["The Trial and Death of Socrates — Plato","Socratic Method and Critical Philosophy — Various essays","The Socratic Dialogues (Selections) — Plato"],
+             yt:["Socratic method explained","Who was Socrates simple"]},
+            {title:"Jenis Pertanyaan Socratic (clarify, probe, implication)",
+             books:["The Socratic Method: A Practitioner’s Handbook — Ward Farnsworth","Socratic Questioning for Therapists — (articles)","The Art of Socratic Questioning — Richard Paul (article)"] ,
+             yt:["Socratic questioning types","How to ask Socratic questions"]},
+            {title:"Active Listening Basics",
+             books:["Active Listening — Center for Creative Leadership (article)","You’re Not Listening — Kate Murphy","The Lost Art of Listening — Michael P. Nichols"],
+             yt:["Active listening skills","How to be a better listener"]}
+          ]},
+          {theme:"Influence & Persuasion (Dasar)", materials:[
+            {title:"Aristotelian Rhetoric: Logos, Ethos, Pathos",
+             books:["On Rhetoric: A Theory of Civic Discourse — Aristotle (translation)","Classical Rhetoric for the Modern Student — Edward P. J. Corbett","Thank You for Arguing (chapters on ethos/pathos) — Jay Heinrichs"],
+             yt:["Aristotle ethos pathos logos explained","Rhetoric basics ethos pathos logos"]},
+            {title:"Cialdini's Principles (6+1)",
+             books:["Influence: The Psychology of Persuasion — Robert Cialdini","Pre-Suasion — Robert Cialdini","Principles of Persuasion — (HBR articles)"],
+             yt:["Cialdini 6 principles of persuasion","Pre-Suasion summary"]},
+            {title:"Storytelling & Framing Intro",
+             books:["Made to Stick (stories) — Chip Heath & Dan Heath","Storytelling with Data — Cole Nussbaumer Knaflic","The Righteous Mind (framing) — Jonathan Haidt"],
+             yt:["Storytelling for persuasion","Framing effect explained"]}
+          ]}
+        ]
+      },
+
+      {
+        level:"Level 2 — Interaction & Influence",
+        themes:[
+          {theme:"Critical Thinking (Menengah)", materials:[
+            {title:"Evaluasi Argumen & Evidence",
+             books:["Thinking, Fast and Slow — Daniel Kahneman","How to Read Evidence — various guides","Bad Science — Ben Goldacre"],
+             yt:["How to evaluate arguments","Critical evaluation of evidence"]},
+            {title:"Bias Kognitif (confirmation, anchoring, dll.)",
+             books:["Thinking, Fast and Slow — Daniel Kahneman","Predictably Irrational — Dan Ariely","The Art of Thinking Clearly — Rolf Dobelli"],
+             yt:["Cognitive biases explained","Confirmation bias examples"]},
+            {title:"Problem Solving dengan Metode Logis",
+             books:["The Thinker's Toolkit — Morgan D. Jones","Problem Solving 101 — Ken Watanabe","How Experts Solve Problems — (articles)"],
+             yt:["Logical problem solving techniques","Structured problem solving examples"]}
+          ]},
+          {theme:"Socratic Questioning (Menengah)", materials:[
+            {title:"Menggunakan Socratic method dalam diskusi",
+             books:["Socratic Circles: Fostering Critical and Creative Thinking in Middle and High School — Matt Copeland","The Socratic Classroom — Christopher Phillips","The Art of Socratic Questioning — (pdf guides)"],
+             yt:["Socratic method discussion examples","Socratic questioning in classroom"]},
+            {title:"Mengajukan Pertanyaan yang Menggali Lebih Dalam",
+             books:["Questioning Techniques for Teachers — (educational guides)","Power Questions — Andrew Sobel & Jerold Panas","Coaching Questions — Tony Stoltzfus"],
+             yt:["How to ask deeper questions","Powerful questions for conversation"]},
+            {title:"Menghindari Leading Questions",
+             books:["Asking Better Questions — (articles)","Interviewing Users — Steve Portigal (relevant chapter)","Research Methods textbooks (chapter on question wording)"],
+             yt:["Leading vs open questions examples","How to avoid leading questions"]}
+          ]},
+          {theme:"Influence & Persuasion (Menengah)", materials:[
+            {title:"Membaca Emosi Audiens",
+             books:["Emotional Intelligence — Daniel Goleman","What Every BODY is Saying — Joe Navarro","The Language of Emotions — Karla McLaren"],
+             yt:["How to read audience emotions","Emotional intelligence communication"]},
+            {title:"Persuasi Verbal & Non-verbal",
+             books:["The Definitive Book of Body Language — Allan & Barbara Pease","Silent Messages — Albert Mehrabian (classic)","Words That Change Minds — Shelle Rose Charvet"],
+             yt:["Persuasion through body language","Verbal vs nonverbal persuasion"]},
+            {title:"Framing & Reframing Argumen",
+             books:["Thinking in Bets — Annie Duke","The Art of Framing — (research articles)","Influence: Science and Practice — Robert Cialdini (relevance)"],
+             yt:["Reframing techniques persuasion","How to reframe arguments"]}
+          ]}
+        ]
+      },
+
+      {
+        level:"Level 3 — Defense & Power",
+        themes:[
+          {theme:"Manipulation (Dasar)", materials:[
+            {title:"Persuasi Sehat vs Manipulasi",
+             books:["In Sheep's Clothing — George K. Simon","The 48 Laws of Power — Robert Greene","Games People Play — Eric Berne"],
+             yt:["Persuasion vs manipulation difference","Healthy persuasion vs manipulation"]},
+            {title:"Teknik Manipulasi Sederhana (gaslighting, guilt-tripping)",
+             books:["The Gaslight Effect — Dr. Robin Stern","Stop Caretaking the Borderline or Narcissist — Margalis Fjelstad","Emotional Blackmail — Susan Forward"],
+             yt:["Gaslighting explained","Guilt tripping psychology"]},
+            {title:"Dasar Psikologi Manipulasi",
+             books:["Influence — Robert Cialdini","Dark Psychology and Manipulation — (overview articles)","The Anatomy of Motive — John Douglas (forensic insight)"] ,
+             yt:["Psychology of manipulation basics","How manipulators operate"]}
+          ]},
+          {theme:"Seduction (Dasar)", materials:[
+            {title:"Konsep Daya Tarik (fisik, sosial, emosional)",
+             books:["The Like Switch — Jack Schafer","Attraction Explained — (academic reviews)","Models — Mark Manson"],
+             yt:["What makes people attractive psychology","Attraction explained social psychology"]},
+            {title:"Body Language & Eye Contact",
+             books:["What Every BODY is Saying — Joe Navarro","The Definitive Book of Body Language — Allan & Barbara Pease","The Power of Eye Contact — (articles)"],
+             yt:["Seductive body language","Eye contact attraction psychology"]},
+            {title:"Building Rapport (mirroring, listening)",
+             books:["How to Win Friends & Influence People — Dale Carnegie","Mirroring and rapport articles","The Charisma Myth — Olivia Fox Cabane"],
+             yt:["How to build rapport quickly","Mirroring technique explained"]}
+          ]},
+          {theme:"Critical Thinking (Mahir)", materials:[
+            {title:"Argumen Kompleks & Valid",
+             books:["Argumentation and Debate — Austin Briggs","The Uses of Argument — Stephen Toulmin","Critical Thinking: Tools for Taking Charge of Your Learning — Richard Paul"] ,
+             yt:["How to build strong arguments","Advanced argumentation skills"]},
+            {title:"Logika Formal (silogisme, propositional)",
+             books:["A Concise Introduction to Logic — Patrick J. Hurley","Logic in Computer Science — Michael Huth & Mark Ryan (intro)","An Introduction to Non-classical Logic — Graham Priest"],
+             yt:["Syllogism examples logic","Propositional logic explained simply"]},
+            {title:"Critical Thinking dalam Debat/Bisnis",
+             books:["Thank You for Arguing — Jay Heinrichs","Debate: Techniques and Resources — (texts)","Thinking in Systems — Donella Meadows (decision context)"],
+             yt:["Critical thinking in debate","Critical thinking in business decisions"]}
+          ]}
+        ]
+      },
+
+      {
+        level:"Level 4 — Advanced Influence",
+        themes:[
+          {theme:"Manipulation (Menengah)", materials:[
+            {title:"Spotting Manipulators",
+             books:["The Sociopath Next Door — Martha Stout","In Sheep's Clothing — George K. Simon","The Gift of Fear — Gavin de Becker"],
+             yt:["Signs of manipulation","How to spot manipulators"]},
+            {title:"Power Dynamics & Social Levers",
+             books:["Power: Why Some People Have It—And Others Don't — Jeffrey Pfeffer","Influence — Cialdini","The 48 Laws of Power — Robert Greene"],
+             yt:["Power dynamics explained","Social power levers examples"]},
+            {title:"Misdirection, Scarcity & Covert Framing",
+             books:["Nudge — Richard Thaler & Cass Sunstein","Predictably Irrational — Dan Ariely","Influence: The Psychology of Persuasion — Cialdini"],
+             yt:["Misdirection psychology","Scarcity principle examples"]}
+          ]},
+          {theme:"Seduction (Menengah)", materials:[
+            {title:"Storytelling untuk Attraction",
+             books:["Made to Stick — Chip & Dan Heath","Storyworthy — Matthew Dicks","The Storytelling Animal — Jonathan Gottschall"],
+             yt:["Storytelling for attraction","How to tell stories that connect"]},
+            {title:"Karisma & Status Dynamics",
+             books:["The Charisma Myth — Olivia Fox Cabane","Presence — Amy Cuddy","How to Win Friends & Influence People — Dale Carnegie"],
+             yt:["How to develop charisma","Status dynamics explained"]},
+            {title:"Emotional Play & Mystery",
+             books:["The Art of Seduction — Robert Greene","Attached — Amir Levine & Rachel Heller","Quiet: The Power of Introverts — Susan Cain (context)"],
+             yt:["Mystery method explained","Using emotions in attraction"]}
+          ]},
+          {theme:"Influence & Persuasion (Mahir)", materials:[
+            {title:"Negosiasi & Bargaining Power",
+             books:["Getting to Yes — Fisher & Ury","Never Split the Difference — Chris Voss","Bargaining for Advantage — G. Richard Shell"],
+             yt:["Negotiation persuasion techniques","Harvard negotiation persuasion"]},
+            {title:"Mass Persuasion & Public Speaking",
+             books:["Talk Like TED — Carmine Gallo","Influence: Science and Practice — Cialdini","Made to Stick — Heath & Heath"],
+             yt:["How to influence large groups","Mass persuasion techniques"]},
+            {title:"Etika vs Manipulasi",
+             books:["The Ethics of Influence — Cass R. Sunstein (essays)","Moral Tribes — Joshua Greene","Influence and Persuasion Ethics (HBR)"],
+             yt:["Ethics of persuasion","Persuasion vs manipulation ethics"]}
+          ]}
+        ]
+      },
+
+      {
+        level:"Level 5 — Mastermind (Output)",
+        themes:[
+          {theme:"Manipulation (Mahir)", materials:[
+            {title:"High-level Manipulation (politics, marketing)",
+             books:["Propaganda — Edward Bernays","Manufacturing Consent — Noam Chomsky & Edward Herman","The 48 Laws of Power — Robert Greene"],
+             yt:["Political manipulation strategies","Marketing manipulation psychology"]},
+            {title:"NLP untuk Pengaruh",
+             books:["Frogs into Princes — Richard Bandler & John Grinder","Introducing NLP — Joseph O'Connor & John Seymour","The Structure of Magic — Bandler & Grinder"],
+             yt:["NLP techniques influence","Neuro linguistic programming explained"]},
+            {title:"Counter-manipulation & Resilience",
+             books:["The Gift of Fear — Gavin de Becker","Boundaries — Dr. Henry Cloud & Dr. John Townsend","How to Stubbornly Refuse to Make Yourself Miserable About Anything — (resilience guides)"],
+             yt:["How to resist manipulation","Counter manipulation techniques"]}
+          ]},
+          {theme:"Seduction (Mahir)", materials:[
+            {title:"Long-Term Seduction Strategy",
+             books:["Attached — Amir Levine & Rachel Heller","Models — Mark Manson","The Art of Loving — Erich Fromm"],
+             yt:["Long term attraction strategies","How to build lasting attraction"]},
+            {title:"Influence + Emotional Intelligence",
+             books:["Emotional Intelligence — Daniel Goleman","The Like Switch — Jack Schafer","Social Intelligence — Daniel Goleman"],
+             yt:["Emotional intelligence in relationships","Using influence in attraction"]},
+            {title:"Membangun Deep Connections",
+             books:["The Road Less Traveled — M. Scott Peck","Hold Me Tight — Dr. Sue Johnson","Daring Greatly — Brené Brown"],
+             yt:["How to build deep connections","Emotional intimacy explained"]}
+          ]},
+          {theme:"Integrasi Semua Skill — Capstone", materials:[
+            {title:"Integrasi: Penerapan di Dunia Nyata",
+             books:["Thinking in Systems — Donella Meadows","Influence: The Psychology of Persuasion — Cialdini","Designing Your Life — Bill Burnett & Dave Evans (applied planning)"],
+             yt:["Integrating critical thinking and persuasion","How to apply social intelligence in leadership"]},
+            {title:"Capstone Project Ideas (Leadership, Campaign, Negotiation)",
+             books:["The Practice of Adaptive Leadership — Heifetz et al.","Campaigns & Elections (relevant texts)","Influencer: Building your Personal Brand — (marketing books)"],
+             yt:["Mastermind project ideas","Leadership project examples"]}
+          ]}
+        ]
+      }
+    ];
+
+    // Render the roadmap
+    const treeEl = document.getElementById('tree');
+    roadmap.forEach(section => {
+      const lvl = document.createElement('div');
+      lvl.className = 'level';
+      const h = document.createElement('h3'); h.textContent = section.level; lvl.appendChild(h);
+
+      section.themes.forEach(th => {
+        const themeNode = document.createElement('div');
+        themeNode.innerHTML = `
+          <div class="node" onclick="toggle(this)"><strong>${th.theme}</strong></div>
+          <div class="children"></div>
+        `;
+        const children = themeNode.querySelector('.children');
+
+        th.materials.forEach(mat => {
+          const matNode = document.createElement('div');
+          matNode.innerHTML = `
+            <div class="node" onclick="toggle(this)">${mat.title}</div>
+            <div class="children">
+              <div class="resource">
+                <h4>Rekomendasi Buku / Artikel</h4>
+                <ul class="books">${mat.books.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+                <h4>Keyword YouTube (search)</h4>
+                <div class="yt">${mat.yt.map(k => `<div>🔎 ${escapeHtml(k)}</div>`).join('')}</div>
+              </div>
+            </div>
+          `;
+          children.appendChild(matNode);
+        });
+
+        lvl.appendChild(themeNode);
+      });
+
+      treeEl.appendChild(lvl);
+    });
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function toggle(el){
+      // prevent event bubbling to parent nodes triggering both toggles
+      event.stopPropagation && event.stopPropagation();
+      el.classList.toggle('open');
+    }
+
+    function expandAll(){document.querySelectorAll('.node').forEach(n=>n.classList.add('open'))}
+    function collapseAll(){document.querySelectorAll('.node').forEach(n=>n.classList.remove('open'))}
+
+    function search(){
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      if(!q) return resetSearch();
+      // show only nodes that match
+      document.querySelectorAll('.level').forEach(l=>l.style.display='none');
+      roadmap.forEach((section,si)=>{
+        const lvlEl = document.querySelectorAll('.level')[si];
+        let showLvl=false;
+        section.themes.forEach((th,ti)=>{
+          th.materials.forEach((mat,mi)=>{
+            const hay = (th.theme+' '+mat.title+' '+mat.books.join(' ')+' '+mat.yt.join(' ')).toLowerCase();
+            if(hay.includes(q)){
+              showLvl=true;
+            }
+          });
+        });
+        if(showLvl) lvlEl.style.display='block';
+      });
+    }
+    function resetSearch(){document.getElementById('q').value='';document.querySelectorAll('.level').forEach(l=>l.style.display='block')}
+    
+  </script>
+</body>
+</html>
